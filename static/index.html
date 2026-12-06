@@ -1,0 +1,321 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Awe Telegram</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root {
+ --blue:#1688f8;
+ --bg:#fff;
+ --muted:#8e929b;
+ --line:#e7e8eb;
+ --soft:#f0f1f4;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:#111;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
+}
+.top{
+ padding:14px 18px 8px;display:flex;
+ align-items:center;justify-content:space-between;
+ font-size:17px;font-weight:650
+}
+.brand{font-size:23px;font-weight:750;text-align:center}
+.sub{text-align:center;color:var(--muted);font-size:13px;margin-top:2px}
+.stories{display:flex;gap:17px;overflow:auto;padding:16px}
+.story{min-width:66px;text-align:center;font-size:13px}
+.circle{
+ width:62px;height:62px;border:2px solid var(--blue);
+ border-radius:50%;display:grid;place-items:center;
+ margin:auto auto 6px;font-size:27px;background:#f5f8ff
+}
+.search{
+ margin:7px 16px 14px;background:var(--soft);
+ border-radius:30px;padding:13px;text-align:center;
+ color:var(--muted);font-size:17px
+}
+.tabs{display:flex;justify-content:space-around;border-bottom:1px solid var(--line)}
+.tab{padding:12px 7px;color:#686d79;font-weight:600}
+.tab.active{color:var(--blue);border-bottom:3px solid var(--blue)}
+.row{
+ display:flex;align-items:center;gap:13px;padding:13px 15px;
+ border-bottom:1px solid var(--line);min-height:88px
+}
+.avatar{
+ width:58px;height:58px;border-radius:50%;
+ background:#e8f3ff;display:grid;place-items:center;
+ font-size:27px;flex-shrink:0
+}
+.info{flex:1;min-width:0}
+.name{font-size:17px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preview{font-size:14px;color:var(--muted);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.right{color:var(--muted);font-size:12px;text-align:right}
+.count{background:#b8bbc3;color:white;border-radius:20px;padding:4px 8px;margin-top:7px;display:inline-block}
+.nav{
+ position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.97);
+ border-top:1px solid var(--line);display:flex;justify-content:space-around;
+ padding:10px 0 calc(10px + env(safe-area-inset-bottom));z-index:5
+}
+.nav button{border:0;background:none;color:#858b99;font-size:12px}
+.nav button.active{color:var(--blue)}
+.nav b{display:block;font-size:22px;margin-bottom:3px}
+.fab{
+ position:fixed;right:20px;bottom:82px;width:55px;height:55px;
+ border:0;border-radius:50%;background:var(--blue);color:white;
+ font-size:25px;box-shadow:0 4px 14px #1688f855
+}
+.screen{padding-bottom:85px}
+.panel{padding:18px}
+.btn{
+ border:0;border-radius:13px;background:var(--blue);
+ color:#fff;padding:13px 16px;font-size:16px;font-weight:650;
+ width:100%;margin-top:10px
+}
+.field{
+ width:100%;padding:14px;border:1px solid var(--line);
+ border-radius:12px;font-size:16px;margin:6px 0 12px
+}
+.label{font-size:13px;color:var(--muted);font-weight:600}
+.section-title{font-size:22px;font-weight:750;margin:8px 0 16px}
+.empty{text-align:center;color:var(--muted);padding:40px 20px}
+</style>
+</head>
+<body>
+
+<div class="top">
+ <span style="color:var(--blue)">Изм.</span>
+ <div>
+  <div class="brand">Awe Telegram</div>
+  <div class="sub">Твоя виртуальная платформа</div>
+ </div>
+ <span style="color:var(--blue);font-size:25px">＋</span>
+</div>
+
+<div class="stories">
+ <div class="story"><div class="circle">＋</div>Мой профиль</div>
+ <div class="story"><div class="circle">👤</div>Персонажи</div>
+ <div class="story"><div class="circle">📣</div>Каналы</div>
+</div>
+
+<div class="search">⌕　Поиск</div>
+
+<div class="tabs">
+ <div class="tab active" data-tab="all">Все</div>
+ <div class="tab" data-tab="channels">Каналы</div>
+ <div class="tab" data-tab="profiles">Аккаунты</div>
+</div>
+
+<div class="screen" id="list"></div>
+
+<button class="fab" id="create">✎</button>
+
+<div class="nav">
+ <button class="active" data-page="chats"><b>●</b>Чаты</button>
+ <button data-page="profiles"><b>◉</b>Аккаунты</button>
+ <button data-page="channels"><b>▰</b>Каналы</button>
+ <button data-page="settings"><b>⚙</b>Настройки</button>
+</div>
+
+<div id="modal" style="display:none;position:fixed;inset:0;background:#0006;z-index:10;align-items:flex-end">
+ <div style="background:white;border-radius:22px 22px 0 0;padding:22px;width:100%;max-height:85vh;overflow:auto">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+   <b id="modalTitle" style="font-size:21px">Создать</b>
+   <button id="close" style="border:0;background:none;font-size:24px">×</button>
+  </div>
+  <div id="modalBody"></div>
+ </div>
+</div>
+
+<script>
+const tg=window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+const initData=tg?.initData||"";
+let data={profiles:[],channels:[]};
+let page="chats",tab="all";
+
+const headers={
+ "Content-Type":"application/json",
+ "X-Telegram-Init-Data":initData
+};
+
+async function api(url,method="GET",body){
+ let r=await fetch(url,{
+  method,headers,
+  ...(body?{body:JSON.stringify(body)}:{})
+ });
+ let j=await r.json();
+ if(!r.ok)throw Error(j.error||j.message||"Ошибка");
+ return j;
+}
+
+async function load(){
+ try{
+  data=await api("/api/data");
+  render();
+ }catch(e){
+  document.getElementById("list").innerHTML=
+  '<div class="empty">Открой приложение через Telegram-бота командой /start.</div>';
+ }
+}
+
+function escapeHtml(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function item(icon,name,desc,count){
+ return `
+ <div class="row">
+  <div class="avatar">${escapeHtml(icon)}</div>
+  <div class="info">
+   <div class="name">${escapeHtml(name)}</div>
+   <div class="preview">${escapeHtml(desc||"Пока нет сообщений")}</div>
+  </div>
+  <div class="right">сейчас<br>
+   <span class="count">${escapeHtml(count)}</span>
+  </div>
+ </div>`;
+}
+
+function render(){
+ let el=document.getElementById("list");
+ let items="";
+
+ let showProfiles=page==="profiles"||
+  (page==="chats"&&tab==="profiles");
+
+ let showChannels=page==="channels"||
+  (page==="chats"&&(tab==="channels"||tab==="all"));
+
+ if(showProfiles){
+  items+=data.profiles.map(p=>
+   item(p.avatar,p.name,"@"+p.username,"профиль")
+  ).join("");
+ }
+
+ if(showChannels){
+  items+=data.channels.map(c=>
+   item(c.avatar,c.title,c.description,c.members+" участн.")
+  ).join("");
+ }
+
+ if(page==="settings"){
+  items=`
+   <div class="panel">
+    <div class="section-title">Настройки</div>
+    <p>Виртуальная платформа Awe Telegram.</p>
+    <p>Профилей: ${data.profiles.length}</p>
+    <p>Каналов: ${data.channels.length}</p>
+   </div>`;
+ }
+
+ el.innerHTML=items||
+  '<div class="empty">Здесь пока пусто.<br>Нажми ✎, чтобы создать профиль или канал.</div>';
+}
+
+function openModal(title,html){
+ document.getElementById("modalTitle").textContent=title;
+ document.getElementById("modalBody").innerHTML=html;
+ document.getElementById("modal").style.display="flex";
+}
+
+function closeModal(){
+ document.getElementById("modal").style.display="none";
+}
+
+document.getElementById("close").onclick=closeModal;
+
+function chooseCreate(){
+ openModal("Что создаём?",`
+  <button class="btn" id="newProfile">＋ Новый аккаунт</button>
+  <button class="btn" id="newChannel" style="background:#edf5ff;color:#1688f8">
+   ▰ Новый канал
+  </button>
+ `);
+ document.getElementById("newProfile").onclick=profileForm;
+ document.getElementById("newChannel").onclick=channelForm;
+}
+
+function profileForm(){
+ openModal("Новый аккаунт",`
+  <div class="label">ИМЯ</div>
+  <input class="field" id="pname" placeholder="Например, Alex">
+  <div class="label">НИК</div>
+  <input class="field" id="puser" placeholder="например, alex_01">
+  <div class="label">АВАТАР (эмодзи)</div>
+  <input class="field" id="pavatar" value="🙂">
+  <button class="btn" id="save">Создать аккаунт</button>
+ `);
+
+ document.getElementById("save").onclick=async()=>{
+  try{
+   await api("/api/profiles","POST",{
+    name:document.getElementById("pname").value,
+    username:document.getElementById("puser").value,
+    avatar:document.getElementById("pavatar").value
+   });
+   closeModal();
+   await load();
+  }catch(e){alert(e.message)}
+ };
+}
+
+function channelForm(){
+ openModal("Новый канал",`
+  <div class="label">НАЗВАНИЕ</div>
+  <input class="field" id="ctitle" placeholder="Название канала">
+  <div class="label">ОПИСАНИЕ</div>
+  <input class="field" id="cdesc" placeholder="О чём канал?">
+  <div class="label">АВАТАР (эмодзи)</div>
+  <input class="field" id="cavatar" value="📣">
+  <button class="btn" id="save">Создать канал</button>
+ `);
+
+ document.getElementById("save").onclick=async()=>{
+  try{
+   await api("/api/channels","POST",{
+    title:document.getElementById("ctitle").value,
+    description:document.getElementById("cdesc").value,
+    avatar:document.getElementById("cavatar").value
+   });
+   closeModal();
+   page="channels";
+   await load();
+  }catch(e){alert(e.message)}
+ };
+}
+
+document.getElementById("create").onclick=chooseCreate;
+
+document.querySelectorAll(".tab").forEach(x=>{
+ x.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(y=>y.classList.remove("active"));
+  x.classList.add("active");
+  tab=x.dataset.tab;
+  page="chats";
+  render();
+ };
+});
+
+document.querySelectorAll(".nav button").forEach(x=>{
+ x.onclick=()=>{
+  document.querySelectorAll(".nav button").forEach(y=>y.classList.remove("active"));
+  x.classList.add("active");
+  page=x.dataset.page;
+  tab="all";
+  render();
+ };
+});
+
+load();
+</script>
+</body>
+</html>
